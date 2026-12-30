@@ -34,7 +34,7 @@
 | **Chunk 0** | Repo Sync, Plan & Baseline Commit | [x] Done | Remote `origin/main` verified via `git ls-remote` |
 | **Chunk 1** | Next.js App Scaffold, Test Harness & `.env` Setup | [x] Done | `typecheck`, `test`, `build`, HTTP 200 on `/` |
 | **Chunk 2** | Data Model & Synthetic VA Oncology Charts (2 Patients) | [x] Done | Schema + 100% verbatim `EvidenceRef` match tests |
-| **Chunk 3** | Core UI: 10-Second Snapshot Header + Visual Timeline | [ ] Pending | Timeline scale/filter tests + visual check |
+| **Chunk 3** | Core UI: 10-Second Snapshot Header + Visual Timeline | [x] Done | Timeline scale/filter tests + visual check |
 | **Chunk 4** | Zone D: Click-to-Proof Viewer & Offline Chart Search | [ ] Pending | Search/citation tests + zero-API-key manual test |
 | **Chunk 5** | Live Gemini API Integration (Q&A + Live Note Ingest) | [ ] Pending | Parser/quote-verifier tests + live Gemini API test |
 | **Chunk 6** | Polish, Vercel Deployment & Demo Readiness | [ ] Pending | Full suite + deployed Vercel URL end-to-end check |
