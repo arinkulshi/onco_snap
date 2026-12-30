@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -28,6 +29,7 @@ type ContextDrawerProps = {
   highlightedEventIds: Set<string>;
   onHighlightEvents: (ids: string[]) => void;
   llmStatus: LlmRuntimeStatus;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
 };
 
 export function ContextDrawer({
@@ -40,6 +42,7 @@ export function ContextDrawer({
   highlightedEventIds,
   onHighlightEvents,
   llmStatus,
+  searchInputRef,
 }: ContextDrawerProps) {
   const [queryInput, setQueryInput] = useState("");
   const [activeAnswer, setActiveAnswer] = useState<GeminiAskResult | null>(null);
@@ -238,13 +241,22 @@ export function ContextDrawer({
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={queryInput}
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="Ask chart (e.g., Why was pembro stopped?)"
                   aria-label="Ask the Chart query"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
                 />
+                {!queryInput && (
+                  <kbd
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-100 px-1.5 py-px font-mono text-[10px] font-medium text-slate-500"
+                  >
+                    /
+                  </kbd>
+                )}
               </div>
               <button
                 type="submit"

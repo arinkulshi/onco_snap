@@ -37,7 +37,7 @@
 | **Chunk 3** | Core UI: 10-Second Snapshot Header + Visual Timeline | [x] Done | Timeline scale/filter tests + visual check |
 | **Chunk 4** | Zone D: Click-to-Proof Viewer & Offline Chart Search | [x] Done | Search/citation tests + zero-API-key manual test |
 | **Chunk 5** | Live Gemini API Integration (Q&A + Live Note Ingest) | [x] Done | Parser/quote-verifier tests + live Gemini API test |
-| **Chunk 6** | Polish, Vercel Deployment & Demo Readiness | [ ] Pending | Full suite + deployed Vercel URL end-to-end check |
+| **Chunk 6** | Polish, Vercel Deployment & Demo Readiness | [x] Done | Full suite + live production smoke test |
 
 ---
 

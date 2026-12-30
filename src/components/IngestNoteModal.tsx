@@ -144,6 +144,17 @@ export function IngestNoteModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chart.snapshot.id]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open, submitting, onClose]);
+
   if (!open) return null;
 
   const loadSample = (sample: SampleNote) => {
