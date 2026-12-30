@@ -1,10 +1,26 @@
 import { NextResponse } from "next/server";
 import { getPatientById } from "@/data/patients";
+import {
+  AUTH_COOKIE_NAME,
+  readCookieFromHeader,
+  verifySessionCookie,
+} from "@/lib/auth";
 import { ingestNoteWithGemini } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const cookieVal = readCookieFromHeader(
+    req.headers.get("cookie"),
+    AUTH_COOKIE_NAME,
+  );
+  if (!(await verifySessionCookie(cookieVal))) {
+    return NextResponse.json(
+      { error: "Unauthorized — demo passcode required" },
+      { status: 401 },
+    );
+  }
+
   let body: {
     patientId?: unknown;
     title?: unknown;

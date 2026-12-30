@@ -52,6 +52,7 @@ npm run build       # Production Next.js build
    - `GEMINI_API_KEY` — *(optional; if omitted, app runs cleanly in Offline Demo mode)*
    - `GEMINI_MODEL` — `gemini-2.5-flash-lite`
    - `LLM_MODE` — `auto`
+   - `DEMO_PASSWORD` — *(recommended)* any shared passcode you want to give the oncologist so the open internet cannot access the demo or use your API key (leave blank locally to skip login during dev)
 3. Click **Deploy** — you get an instant shareable HTTPS link that runs smoothly on any Chromebook, iPad, or clinic browser.
 
 ---

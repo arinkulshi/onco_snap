@@ -5,6 +5,7 @@ import {
   Activity,
   FilePlus2,
   Lock,
+  LogOut,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -29,6 +30,7 @@ import { VisualTimeline } from "@/components/VisualTimeline";
 type OncoSnapWorkspaceProps = {
   patients: PatientChart[];
   llmStatus: LlmRuntimeStatus;
+  passwordProtected?: boolean;
 };
 
 function getPrimaryLabId(chart: PatientChart): string {
@@ -102,6 +104,7 @@ function mergeIngestedIntoChart(
 export function OncoSnapWorkspace({
   patients,
   llmStatus,
+  passwordProtected = false,
 }: OncoSnapWorkspaceProps) {
   const [selectedPatientId, setSelectedPatientId] = useState(
     patients[0]?.snapshot.id ?? "",
@@ -378,6 +381,21 @@ export function OncoSnapWorkspace({
                 <WifiOff className="h-3.5 w-3.5 text-amber-600" />
                 Offline Demo
               </span>
+            )}
+
+            {passwordProtected && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  window.location.href = "/login";
+                }}
+                title="Lock demo session"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              >
+                <LogOut className="h-3 w-3" />
+                Lock
+              </button>
             )}
           </div>
         </div>
