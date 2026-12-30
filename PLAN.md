@@ -32,7 +32,7 @@
 | Chunk | Title | Status | Test Gate |
 | :--- | :--- | :--- | :--- |
 | **Chunk 0** | Repo Sync, Plan & Baseline Commit | [x] Done | Remote `origin/main` verified via `git ls-remote` |
-| **Chunk 1** | Next.js App Scaffold, Test Harness & `.env` Setup | [ ] Pending | `typecheck`, `test`, `build`, HTTP 200 on `/` |
+| **Chunk 1** | Next.js App Scaffold, Test Harness & `.env` Setup | [x] Done | `typecheck`, `test`, `build`, HTTP 200 on `/` |
 | **Chunk 2** | Data Model & Synthetic VA Oncology Charts (2 Patients) | [ ] Pending | Schema + 100% verbatim `EvidenceRef` match tests |
 | **Chunk 3** | Core UI: 10-Second Snapshot Header + Visual Timeline | [ ] Pending | Timeline scale/filter tests + visual check |
 | **Chunk 4** | Zone D: Click-to-Proof Viewer & Offline Chart Search | [ ] Pending | Search/citation tests + zero-API-key manual test |
