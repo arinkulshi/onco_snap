@@ -43,29 +43,6 @@ npm test            # Vitest suite (39 tests incl. 108/108 verbatim quote checks
 npm run build       # Production Next.js build
 ```
 
----
-
-## Deploy Free on Vercel (3 Steps)
-
-1. Go to [vercel.com/new](https://vercel.com/new) and import `https://github.com/arinkulshi/onco_snap`.
-2. Add Environment Variables:
-   - `GEMINI_API_KEY` — *(optional; if omitted, app runs cleanly in Offline Demo mode)*
-   - `GEMINI_MODEL` — `gemini-2.5-flash-lite`
-   - `LLM_MODE` — `auto`
-   - `DEMO_PASSWORD` — *(recommended)* any shared passcode you want to give the oncologist so the open internet cannot access the demo or use your API key (leave blank locally to skip login during dev)
-3. Click **Deploy** — you get an instant shareable HTTPS link that runs smoothly on any Chromebook, iPad, or clinic browser.
-
----
-
-## 60-Second VA Oncologist Demo Script
-
-1. **10-Second Orientation:** Open **Robert Vance** — point out the Snapshot header (`PD-L1 60%`, `KRAS G12C+`, `Prior Gr3 Pneumonitis`) and toggle **VA CPRS** off to isolate outside **Community Care** records.
-2. **Click-to-Proof:** Click the **Gr3 Pneumonitis** flag or amber dose-mod diamond — `Source Proof` opens and scrolls directly to the highlighted sentence in the raw note.
-3. **Ask the Chart (Press `/`):** Click *"Why were prior therapies stopped?"* or ask a free-form question like *"Did he ever have neuropathy or a baseline echo?"* — show the verified `[1]` `[2]` citations and amber timeline spotlight.
-4. **Live Note Ingestion + VA Privacy Story:** Click **`+ Ingest Note`** → **`Sample: Outside Brain MRI`** → **`Analyze & Plot on Timeline`**, then click **`VA On-Prem Architecture →`** in the top bar to show how a single config swap moves this inside the VA firewall.
-
----
-
 ## Roadmap & Checkpoints
 
 See [PLAN.md](./PLAN.md) for the completed step-by-step build and test checkpoints (Chunks 0–6).
