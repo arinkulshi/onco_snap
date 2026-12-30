@@ -13,7 +13,7 @@
 - **Data Storage:** Static structured JSON + raw note text committed to the repo (zero database ops for the 2-patient synthetic demo).
 - **AI / Search Layer (Pluggable):**
   - **Offline-first fallback:** Fast in-memory keyword/hybrid search + precomputed quick-prompt answers so the app works reliably with zero API key or flaky clinic Wi-Fi.
-  - **Live LLM mode:** Server-side adapter (`src/lib/llm.ts`) using `GEMINI_API_KEY` from `.env.local` (defaulting to `gemini-2.5-flash`). Structured behind a thin interface so VA production can swap to an internal/on-prem OpenAI-compatible endpoint (e.g., Azure Gov / local vLLM) with a single config change.
+  - **Live LLM mode:** Server-side adapter (`src/lib/llm.ts`) using `GEMINI_API_KEY` from `.env.local` (defaulting to `gemini-2.5-flash-lite`). Structured behind a thin interface so VA production can swap to an internal/on-prem OpenAI-compatible endpoint (e.g., Azure Gov / local vLLM) with a single config change.
 
 ### 2-Layer Data Model
 1. **Raw Evidence Layer (`SourceDocument`)**: Unstructured VA CPRS progress notes, pathology/NGS reports, radiology impressions, lab notes, and outside VA Community Care PDFs (`origin: "VA_CPRS" | "COMMUNITY_CARE"`).
@@ -33,7 +33,7 @@
 | :--- | :--- | :--- | :--- |
 | **Chunk 0** | Repo Sync, Plan & Baseline Commit | [x] Done | Remote `origin/main` verified via `git ls-remote` |
 | **Chunk 1** | Next.js App Scaffold, Test Harness & `.env` Setup | [x] Done | `typecheck`, `test`, `build`, HTTP 200 on `/` |
-| **Chunk 2** | Data Model & Synthetic VA Oncology Charts (2 Patients) | [ ] Pending | Schema + 100% verbatim `EvidenceRef` match tests |
+| **Chunk 2** | Data Model & Synthetic VA Oncology Charts (2 Patients) | [x] Done | Schema + 100% verbatim `EvidenceRef` match tests |
 | **Chunk 3** | Core UI: 10-Second Snapshot Header + Visual Timeline | [ ] Pending | Timeline scale/filter tests + visual check |
 | **Chunk 4** | Zone D: Click-to-Proof Viewer & Offline Chart Search | [ ] Pending | Search/citation tests + zero-API-key manual test |
 | **Chunk 5** | Live Gemini API Integration (Q&A + Live Note Ingest) | [ ] Pending | Parser/quote-verifier tests + live Gemini API test |
@@ -62,7 +62,7 @@
   - Add Vitest and npm scripts: `typecheck`, `test`, `build`.
   - Add `.env.example` containing:
     - `GEMINI_API_KEY=`
-    - `GEMINI_MODEL=gemini-2.5-flash`
+    - `GEMINI_MODEL=gemini-2.5-flash-lite`
     - `LLM_MODE=auto` *(supports `auto | live | offline`)*
   - Ensure `.env*` (except `.env.example`) is in `.gitignore`.
   - Render a minimal landing shell displaying the app title (**OncoSnap**) and a live status indicator (`Offline Demo` vs `Gemini Live`).
@@ -133,7 +133,7 @@
 
 ### Chunk 5 — Live Gemini API Integration (Q&A + Live "+ Ingest Note")
 - **Scope:**
-  - Pluggable server-side LLM adapter (`src/lib/llm.ts`) calling Gemini (`GEMINI_API_KEY`, default `gemini-2.5-flash`) with automatic fallback to offline mode when unconfigured or rate-limited.
+  - Pluggable server-side LLM adapter (`src/lib/llm.ts`) calling Gemini (`GEMINI_API_KEY`, default `gemini-2.5-flash-lite`) with automatic fallback to offline mode when unconfigured or rate-limited.
   - `POST /api/ask`: Grounded JSON response with **server-side verbatim quote verification** so hallucinated quotes cannot pass through as valid citations.
   - `POST /api/ingest` + **"+ Ingest New Note"** modal: Paste a messy CPRS progress note or outside Community Care PDF excerpt (includes 2 clickable sample messy notes for live demos) to extract structured event(s) and plot them immediately onto the visual timeline with a clickable source citation.
 - **Test Checkpoint:**

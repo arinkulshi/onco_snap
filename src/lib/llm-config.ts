@@ -8,7 +8,7 @@ export type LlmRuntimeStatus = {
   reason: string;
 };
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
 
 function parseConfiguredMode(rawMode: string | undefined): LlmConfiguredMode {
   const normalized = rawMode?.trim().toLowerCase();

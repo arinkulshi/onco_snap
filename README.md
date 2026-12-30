@@ -14,7 +14,7 @@ See [PLAN.md](./PLAN.md) for the full checkpointed, step-by-step build and test 
 
 - **Frontend / API:** Next.js (App Router, TypeScript, Tailwind CSS), deployable free on Vercel.
 - **Data Model:** Static 2-layer synthetic VA charts (`SourceDocument` raw notes + structured timeline events with verbatim `EvidenceRef` proof links).
-- **Search & LLM:** Works out-of-the-box in **Offline Demo** mode (local hybrid search + precomputed responses). Automatically upgrades to **Gemini Live** (`gemini-2.5-flash`) for free-form Q&A and live **+ Ingest New Note** extraction when you configure `.env.local` (added in **Chunk 1**).
+- **Search & LLM:** Works out-of-the-box in **Offline Demo** mode (local hybrid search + precomputed responses). Automatically upgrades to **Gemini Live** (`gemini-2.5-flash-lite`) for free-form Q&A and live **+ Ingest New Note** extraction when you configure `.env.local` (added in **Chunk 1**).
 - **VA Privacy Story:** The LLM layer sits behind a thin, pluggable server adapter so a future VA deployment can point to an internal/on-prem endpoint with a single config change.
 
 ## Getting Started
