@@ -7,13 +7,22 @@ import { formatShortDate, type EvidenceSelection } from "@/lib/timeline";
 type SnapshotHeaderProps = {
   snapshot: PatientSnapshot;
   selectedEvidenceKey?: string;
+  highlightedEventIds?: Set<string>;
   onSelectEvidence: (selection: EvidenceSelection) => void;
 };
 
-function biomarkerClasses(status: Biomarker["status"], selected: boolean) {
+function biomarkerClasses(
+  status: Biomarker["status"],
+  selected: boolean,
+  highlighted: boolean,
+) {
   const base =
     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition cursor-pointer";
-  const ring = selected ? "ring-2 ring-sky-500 ring-offset-1" : "hover:brightness-95";
+  const ring = selected
+    ? "ring-2 ring-sky-500 ring-offset-1"
+    : highlighted
+      ? "ring-2 ring-amber-400 ring-offset-1 shadow-sm"
+      : "hover:brightness-95";
   if (status === "actionable") {
     return `${base} ${ring} border-emerald-200 bg-emerald-50 text-emerald-900`;
   }
@@ -23,10 +32,18 @@ function biomarkerClasses(status: Biomarker["status"], selected: boolean) {
   return `${base} ${ring} border-slate-200 bg-slate-50 text-slate-700`;
 }
 
-function flagClasses(severity: SafetyFlag["severity"], selected: boolean) {
+function flagClasses(
+  severity: SafetyFlag["severity"],
+  selected: boolean,
+  highlighted: boolean,
+) {
   const base =
     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition cursor-pointer";
-  const ring = selected ? "ring-2 ring-sky-500 ring-offset-1" : "hover:brightness-95";
+  const ring = selected
+    ? "ring-2 ring-sky-500 ring-offset-1"
+    : highlighted
+      ? "ring-2 ring-amber-400 ring-offset-1 shadow-sm"
+      : "hover:brightness-95";
   if (severity === "critical") {
     return `${base} ${ring} border-rose-300 bg-rose-50 text-rose-900`;
   }
@@ -39,6 +56,7 @@ function flagClasses(severity: SafetyFlag["severity"], selected: boolean) {
 export function SnapshotHeader({
   snapshot,
   selectedEvidenceKey,
+  highlightedEventIds,
   onSelectEvidence,
 }: SnapshotHeaderProps) {
   return (
@@ -119,6 +137,7 @@ export function SnapshotHeader({
                 className={biomarkerClasses(
                   bm.status,
                   selectedEvidenceKey === key,
+                  Boolean(highlightedEventIds?.has(bm.id)),
                 )}
               >
                 <span className="font-semibold">{bm.name}:</span>
@@ -155,6 +174,7 @@ export function SnapshotHeader({
                 className={flagClasses(
                   flag.severity,
                   selectedEvidenceKey === key,
+                  Boolean(highlightedEventIds?.has(flag.id)),
                 )}
               >
                 <FlagIcon className="h-3.5 w-3.5 shrink-0" />

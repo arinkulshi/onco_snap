@@ -25,11 +25,21 @@ type VisualTimelineProps = {
   originFilter: OriginFilter;
   selectedLabId: string;
   selectedEvidenceKey?: string;
+  highlightedEventIds?: Set<string>;
+  onClearHighlights?: () => void;
   onSelectEvidence: (selection: EvidenceSelection) => void;
 };
 
-function treatmentBarStyle(tx: TreatmentEvent, selected: boolean) {
-  const ring = selected ? "ring-2 ring-sky-500 ring-offset-1" : "hover:brightness-95";
+function treatmentBarStyle(
+  tx: TreatmentEvent,
+  selected: boolean,
+  highlighted: boolean,
+) {
+  const ring = selected
+    ? "ring-2 ring-sky-500 ring-offset-1 z-20"
+    : highlighted
+      ? "ring-2 ring-amber-400 ring-offset-1 shadow-md z-20"
+      : "hover:brightness-95";
   if (tx.category === "radiation") {
     return `${ring} bg-violet-600 text-white border border-violet-700`;
   }
@@ -57,8 +67,16 @@ function diseaseShortTag(response: DiseaseEvent["response"]) {
   }
 }
 
-function diseasePillStyle(ev: DiseaseEvent, selected: boolean) {
-  const ring = selected ? "ring-2 ring-sky-500 ring-offset-1" : "hover:brightness-95";
+function diseasePillStyle(
+  ev: DiseaseEvent,
+  selected: boolean,
+  highlighted: boolean,
+) {
+  const ring = selected
+    ? "ring-2 ring-sky-500 ring-offset-1 z-20"
+    : highlighted
+      ? "ring-2 ring-amber-400 ring-offset-1 shadow-md z-20"
+      : "hover:brightness-95";
   const base =
     ev.response === "response"
       ? "bg-emerald-50 text-emerald-900 border-emerald-300"
@@ -72,8 +90,16 @@ function diseasePillStyle(ev: DiseaseEvent, selected: boolean) {
   return `${base} ${ring}`;
 }
 
-function clinicalPillStyle(ev: ClinicalEvent, selected: boolean) {
-  const ring = selected ? "ring-2 ring-sky-500 ring-offset-1" : "hover:brightness-95";
+function clinicalPillStyle(
+  ev: ClinicalEvent,
+  selected: boolean,
+  highlighted: boolean,
+) {
+  const ring = selected
+    ? "ring-2 ring-sky-500 ring-offset-1 z-20"
+    : highlighted
+      ? "ring-2 ring-amber-400 ring-offset-1 shadow-md z-20"
+      : "hover:brightness-95";
   const severe =
     (ev.ctcaeGrade !== undefined && ev.ctcaeGrade >= 3) ||
     ev.type === "hospitalization" ||
@@ -117,6 +143,8 @@ export function VisualTimeline({
   originFilter,
   selectedLabId,
   selectedEvidenceKey,
+  highlightedEventIds,
+  onClearHighlights,
   onSelectEvidence,
 }: VisualTimelineProps) {
   const window = computeTimelineWindow(chart.timelineRange, zoom);
@@ -182,8 +210,25 @@ export function VisualTimeline({
             {formatShortDate(window.startIso)} – {formatShortDate(window.endIso)}
           </span>
         </div>
-        <div className="text-[11px] text-slate-500">
-          Click any bar, dot, diamond, scan, or toxicity to inspect proof →
+        <div className="flex flex-wrap items-center gap-2">
+          {highlightedEventIds && highlightedEventIds.size > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+              Highlighting {highlightedEventIds.size} linked{" "}
+              {highlightedEventIds.size === 1 ? "item" : "items"}
+              {onClearHighlights && (
+                <button
+                  type="button"
+                  onClick={onClearHighlights}
+                  className="ml-0.5 font-semibold underline decoration-amber-400 hover:text-amber-950 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </span>
+          )}
+          <div className="text-[11px] text-slate-500">
+            Click any bar, dot, diamond, scan, or toxicity to inspect proof →
+          </div>
         </div>
       </div>
 
@@ -234,7 +279,8 @@ export function VisualTimeline({
                           className={`absolute inset-y-0 flex items-center gap-1.5 overflow-hidden rounded-md px-2 text-left text-[11px] font-semibold transition cursor-pointer ${treatmentBarStyle(
                             tx,
                             selected,
-                          )} ${geom.clippedLeft ? "rounded-l-none border-l-dashed" : ""} ${
+                            Boolean(highlightedEventIds?.has(tx.id)),
+                          )} ${geom.clippedLeft ? "rounded-l-none border-l-0" : ""} ${
                             geom.clippedRight ? "rounded-r-none" : ""
                           }`}
                         >
@@ -444,7 +490,11 @@ export function VisualTimeline({
                       }`}
                       className={`absolute z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium shadow-xs transition cursor-pointer ${horizontalAnchorClass(
                         pct,
-                      )} ${diseasePillStyle(ev, selected)}`}
+                      )} ${diseasePillStyle(
+                        ev,
+                        selected,
+                        Boolean(highlightedEventIds?.has(ev.id)),
+                      )}`}
                     >
                       {ev.origin === "COMMUNITY_CARE" && (
                         <span
@@ -505,7 +555,11 @@ export function VisualTimeline({
                       title={`${formatShortDate(ev.date)} — ${ev.label}: ${ev.intervention}`}
                       className={`absolute z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-xs transition cursor-pointer ${horizontalAnchorClass(
                         pct,
-                      )} ${clinicalPillStyle(ev, selected)}`}
+                      )} ${clinicalPillStyle(
+                        ev,
+                        selected,
+                        Boolean(highlightedEventIds?.has(ev.id)),
+                      )}`}
                     >
                       {ev.origin === "COMMUNITY_CARE" && (
                         <span className="h-2 w-2 rounded-full bg-violet-600" />
