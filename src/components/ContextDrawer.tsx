@@ -6,22 +6,21 @@ import {
   Building2,
   FileText,
   Hospital,
+  Loader2,
   Search,
   Sparkles,
   WifiOff,
   X,
 } from "lucide-react";
-import type { EvidenceRef, PatientChart } from "@/types/oncology";
+import type { EvidenceRef, PatientChart, SourceDocument } from "@/types/oncology";
+import type { GeminiAskResult } from "@/lib/llm";
 import type { LlmRuntimeStatus } from "@/lib/llm-config";
-import {
-  answerChartOffline,
-  splitTextForHighlight,
-  type ChartAnswer,
-} from "@/lib/search";
+import { answerChartOffline, splitTextForHighlight } from "@/lib/search";
 import { formatShortDate, type EvidenceSelection } from "@/lib/timeline";
 
 type ContextDrawerProps = {
   chart: PatientChart;
+  extraDocuments: SourceDocument[];
   activeTab: "ask" | "proof";
   onTabChange: (tab: "ask" | "proof") => void;
   selectedEvidence: EvidenceSelection | null;
@@ -33,6 +32,7 @@ type ContextDrawerProps = {
 
 export function ContextDrawer({
   chart,
+  extraDocuments,
   activeTab,
   onTabChange,
   selectedEvidence,
@@ -42,7 +42,8 @@ export function ContextDrawer({
   llmStatus,
 }: ContextDrawerProps) {
   const [queryInput, setQueryInput] = useState("");
-  const [activeAnswer, setActiveAnswer] = useState<ChartAnswer | null>(null);
+  const [activeAnswer, setActiveAnswer] = useState<GeminiAskResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [manualDocId, setManualDocId] = useState<string>(
     chart.documents[0]?.id ?? "",
   );
@@ -54,9 +55,11 @@ export function ContextDrawer({
   useEffect(() => {
     setQueryInput("");
     setActiveAnswer(null);
+    setIsLoading(false);
     setManualDocId(chart.documents[0]?.id ?? "");
     setCameFromAsk(false);
-  }, [chart.snapshot.id, chart.documents]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chart.snapshot.id]);
 
   const docMap = useMemo(
     () => new Map(chart.documents.map((d) => [d.id, d])),
@@ -90,12 +93,47 @@ export function ContextDrawer({
     }
   }, [activeTab, activeDoc?.id, activeQuote, slicedText.found]);
 
-  const runQuery = (text: string) => {
-    const result = answerChartOffline(chart, text);
-    setQueryInput(text);
-    setActiveAnswer(result);
-    onHighlightEvents(result.highlightedEventIds);
+  const runQuery = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    setQueryInput(trimmed);
     onTabChange("ask");
+
+    if (llmStatus.mode !== "live") {
+      const result = answerChartOffline(chart, trimmed);
+      setActiveAnswer(result);
+      onHighlightEvents(result.highlightedEventIds);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const resp = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientId: chart.snapshot.id,
+          question: trimmed,
+          extraDocuments,
+        }),
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const data = (await resp.json()) as GeminiAskResult;
+      setActiveAnswer(data);
+      onHighlightEvents(data.highlightedEventIds ?? []);
+    } catch {
+      const fallback: GeminiAskResult = {
+        ...answerChartOffline(chart, trimmed),
+        fallbackReason: "Network/API error — answered via offline fallback",
+      };
+      setActiveAnswer(fallback);
+      onHighlightEvents(fallback.highlightedEventIds);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleOpenCitation = (
@@ -210,9 +248,17 @@ export function ContextDrawer({
               </div>
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-800 cursor-pointer"
+                disabled={isLoading}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-800 cursor-pointer disabled:opacity-60"
               >
-                Ask
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    …
+                  </>
+                ) : (
+                  "Ask"
+                )}
               </button>
             </form>
 
@@ -236,7 +282,16 @@ export function ContextDrawer({
           </div>
 
           <div className="flex-1 overflow-y-auto p-4">
-            {activeAnswer ? (
+            {isLoading ? (
+              <div className="space-y-3 py-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-emerald-800">
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                  Querying {llmStatus.model} across {chart.documents.length} notes &amp; verifying quotes…
+                </div>
+                <div className="h-16 animate-pulse rounded-lg bg-slate-100" />
+                <div className="h-12 animate-pulse rounded-lg bg-slate-100" />
+              </div>
+            ) : activeAnswer ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[11px] font-medium text-slate-500">
@@ -245,27 +300,41 @@ export function ContextDrawer({
                       “{activeAnswer.query}”
                     </span>
                   </div>
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
-                    title={
-                      llmStatus.mode === "live"
-                        ? "Offline search active in Chunk 4 — live Gemini Q&A & note ingestion wire up in Chunk 5"
-                        : "Running zero-network local hybrid search"
-                    }
-                  >
-                    {activeAnswer.source === "quick_prompt" ? (
-                      <>
-                        <Sparkles className="h-3 w-3 text-sky-600" />
-                        Offline Instant Match
-                      </>
-                    ) : (
-                      <>
-                        <WifiOff className="h-3 w-3 text-slate-500" />
-                        Offline Hybrid Search
-                      </>
-                    )}
-                  </span>
+                  {activeAnswer.source === "gemini" ? (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
+                      title={`${activeAnswer.verifiedCitationCount ?? activeAnswer.citations.length} quote(s) verified verbatim server-side`}
+                    >
+                      <Sparkles className="h-3 w-3 text-emerald-600" />
+                      Gemini Live
+                      {activeAnswer.latencyMs !== undefined &&
+                        ` · ${(activeAnswer.latencyMs / 1000).toFixed(1)}s`}
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                      title={activeAnswer.fallbackReason ?? "Running zero-network local hybrid search"}
+                    >
+                      {activeAnswer.source === "quick_prompt" ? (
+                        <>
+                          <Sparkles className="h-3 w-3 text-sky-600" />
+                          Offline Instant Match
+                        </>
+                      ) : (
+                        <>
+                          <WifiOff className="h-3 w-3 text-slate-500" />
+                          Offline Hybrid Search
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
+
+                {activeAnswer.fallbackReason && activeAnswer.source !== "gemini" && llmStatus.mode === "live" && (
+                  <div className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10.5px] text-amber-800">
+                    {activeAnswer.fallbackReason}
+                  </div>
+                )}
 
                 {highlightedEventIds.size > 0 && (
                   <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
@@ -356,7 +425,9 @@ export function ContextDrawer({
                   Every answer links straight to highlighted source text.
                 </p>
                 <p className="mt-3 text-[10px] text-slate-400">
-                  Live Gemini Q&amp;A &amp; note ingestion connect in Chunk 5.
+                  {llmStatus.mode === "live"
+                    ? `Powered by Gemini Live (${llmStatus.model}) with server-side verbatim quote verification.`
+                    : "Zero-network Offline Demo mode active (set GEMINI_API_KEY in .env.local for live Q&A)."}
                 </p>
               </div>
             )}

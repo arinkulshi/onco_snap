@@ -1,8 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
+import {
+  Activity,
+  FilePlus2,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  WifiOff,
+  X,
+} from "lucide-react";
 import type { PatientChart } from "@/types/oncology";
+import type { IngestedExtraction } from "@/lib/llm";
 import type { LlmRuntimeStatus } from "@/lib/llm-config";
 import type {
   EvidenceSelection,
@@ -10,6 +19,7 @@ import type {
   ZoomPreset,
 } from "@/lib/timeline";
 import { ContextDrawer } from "@/components/ContextDrawer";
+import { IngestNoteModal } from "@/components/IngestNoteModal";
 import { SnapshotHeader } from "@/components/SnapshotHeader";
 import { TimelineControls } from "@/components/TimelineControls";
 import { VisualTimeline } from "@/components/VisualTimeline";
@@ -25,6 +35,66 @@ function getPrimaryLabId(chart: PatientChart): string {
     chart.labSeries[0]?.id ??
     ""
   );
+}
+
+function mergeIngestedIntoChart(
+  baseChart: PatientChart,
+  extractions: IngestedExtraction[],
+): PatientChart {
+  if (extractions.length === 0) return baseChart;
+
+  const extraDocs = extractions.map((e) => e.document);
+  const extraTx = extractions.flatMap((e) => e.addedTreatments);
+  const extraDis = extractions.flatMap((e) => e.addedDiseaseEvents);
+  const extraClin = extractions.flatMap((e) => e.addedClinicalEvents);
+  const extraFlags = extractions.flatMap((e) => e.addedSafetyFlags);
+
+  const labAdditions = new Map<string, typeof baseChart.labSeries[number]["points"]>();
+  for (const ext of extractions) {
+    for (const item of ext.addedLabPoints) {
+      const list = labAdditions.get(item.labId) ?? [];
+      list.push(item.point);
+      labAdditions.set(item.labId, list);
+    }
+  }
+
+  let maxEnd = baseChart.timelineRange.end;
+  const bumpEnd = (d: string | null | undefined) => {
+    if (d && d > maxEnd) maxEnd = d;
+  };
+  for (const d of extraDocs) bumpEnd(d.date);
+  for (const t of extraTx) {
+    bumpEnd(t.startDate);
+    bumpEnd(t.endDate);
+  }
+  for (const e of extraDis) bumpEnd(e.date);
+  for (const e of extraClin) bumpEnd(e.date);
+
+  return {
+    ...baseChart,
+    snapshot: {
+      ...baseChart.snapshot,
+      safetyFlags: [...baseChart.snapshot.safetyFlags, ...extraFlags],
+    },
+    timelineRange: {
+      ...baseChart.timelineRange,
+      end: maxEnd,
+    },
+    documents: [...baseChart.documents, ...extraDocs],
+    treatments: [...baseChart.treatments, ...extraTx],
+    diseaseEvents: [...baseChart.diseaseEvents, ...extraDis],
+    clinicalEvents: [...baseChart.clinicalEvents, ...extraClin],
+    labSeries: baseChart.labSeries.map((series) => {
+      const added = labAdditions.get(series.id);
+      if (!added || added.length === 0) return series;
+      return {
+        ...series,
+        points: [...series.points, ...added].sort((a, b) =>
+          a.date.localeCompare(b.date),
+        ),
+      };
+    }),
+  };
 }
 
 export function OncoSnapWorkspace({
@@ -48,9 +118,33 @@ export function OncoSnapWorkspace({
   const [highlightedEventIds, setHighlightedEventIds] = useState<Set<string>>(
     () => new Set(),
   );
+  const [ingestedByPatient, setIngestedByPatient] = useState<
+    Record<string, IngestedExtraction[]>
+  >({});
+  const [ingestOpen, setIngestOpen] = useState(false);
+  const [toast, setToast] = useState<{
+    summary: string;
+    source: "gemini" | "local_fallback";
+    latencyMs?: number;
+  } | null>(null);
 
-  const activePatient =
+  const basePatient =
     patients.find((p) => p.snapshot.id === selectedPatientId) ?? patients[0];
+
+  const activeExtractions = useMemo(
+    () => ingestedByPatient[basePatient.snapshot.id] ?? [],
+    [ingestedByPatient, basePatient.snapshot.id],
+  );
+
+  const activePatient = useMemo(
+    () => mergeIngestedIntoChart(basePatient, activeExtractions),
+    [basePatient, activeExtractions],
+  );
+
+  const extraDocuments = useMemo(
+    () => activeExtractions.map((e) => e.document),
+    [activeExtractions],
+  );
 
   const counts = useMemo(() => {
     const vaDocs = activePatient.documents.filter(
@@ -68,6 +162,7 @@ export function OncoSnapWorkspace({
     setSelectedEvidence(null);
     setHighlightedEventIds(new Set());
     setDrawerTab("ask");
+    setToast(null);
   };
 
   const handleSelectEvidence = (selection: EvidenceSelection) => {
@@ -81,6 +176,60 @@ export function OncoSnapWorkspace({
 
   const handleClearHighlights = () => {
     setHighlightedEventIds(new Set());
+  };
+
+  const handleIngested = (extraction: IngestedExtraction) => {
+    const pid = basePatient.snapshot.id;
+    setIngestedByPatient((prev) => ({
+      ...prev,
+      [pid]: [...(prev[pid] ?? []), extraction],
+    }));
+
+    const newIds: string[] = [
+      ...extraction.addedTreatments.map((t) => t.id),
+      ...extraction.addedDiseaseEvents.map((e) => e.id),
+      ...extraction.addedClinicalEvents.map((e) => e.id),
+      ...extraction.addedSafetyFlags.map((f) => f.id),
+    ];
+    setHighlightedEventIds(new Set(newIds));
+
+    // Jump straight to the newly ingested document with its first extracted evidence highlighted
+    const firstEvidence =
+      extraction.addedDiseaseEvents[0]?.evidence ??
+      extraction.addedClinicalEvents[0]?.evidence ??
+      extraction.addedTreatments[0]?.evidence ??
+      extraction.addedLabPoints[0]?.point.evidence ??
+      extraction.addedSafetyFlags[0]?.evidence ?? {
+        docId: extraction.document.id,
+        quote: extraction.document.rawText.trim().split("\n")[0] ?? "",
+        label: extraction.document.title,
+      };
+
+    setSelectedEvidence({
+      key: `ingested:${extraction.document.id}`,
+      title: `Ingested: ${extraction.document.title}`,
+      subtitle: extraction.summary,
+      evidence: firstEvidence,
+    });
+    setDrawerTab("proof");
+    setIngestOpen(false);
+    setToast({
+      summary: extraction.summary,
+      source: extraction.source,
+      latencyMs: extraction.latencyMs,
+    });
+  };
+
+  const handleResetIngested = () => {
+    const pid = basePatient.snapshot.id;
+    setIngestedByPatient((prev) => {
+      const next = { ...prev };
+      delete next[pid];
+      return next;
+    });
+    setSelectedEvidence(null);
+    setHighlightedEventIds(new Set());
+    setToast(null);
   };
 
   const isLive = llmStatus.mode === "live";
@@ -136,10 +285,31 @@ export function OncoSnapWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+            {activeExtractions.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResetIngested}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset ({activeExtractions.length})
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIngestOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-sky-800 cursor-pointer"
+            >
+              <FilePlus2 className="h-3.5 w-3.5" />
+              + Ingest Note
+            </button>
+
+            <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700 xl:inline-flex">
               <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
               Synthetic Demo · No PHI
             </span>
+
             {isLive ? (
               <span
                 className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800"
@@ -162,6 +332,32 @@ export function OncoSnapWorkspace({
       </header>
 
       <main className="mx-auto max-w-[1440px] space-y-3 px-4 py-4 sm:px-6">
+        {toast && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-950 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-600" />
+              <span className="font-semibold">
+                {toast.source === "gemini"
+                  ? `Extracted with Gemini Live${
+                      toast.latencyMs !== undefined
+                        ? ` (${(toast.latencyMs / 1000).toFixed(1)}s)`
+                        : ""
+                    }:`
+                  : "Extracted offline:"}
+              </span>
+              <span>{toast.summary}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Zone A: 10-Second Oncology Snapshot */}
         <SnapshotHeader
           snapshot={activePatient.snapshot}
@@ -197,6 +393,7 @@ export function OncoSnapWorkspace({
 
           <ContextDrawer
             chart={activePatient}
+            extraDocuments={extraDocuments}
             activeTab={drawerTab}
             onTabChange={setDrawerTab}
             selectedEvidence={selectedEvidence}
@@ -207,6 +404,14 @@ export function OncoSnapWorkspace({
           />
         </div>
       </main>
+
+      <IngestNoteModal
+        open={ingestOpen}
+        chart={activePatient}
+        llmStatus={llmStatus}
+        onClose={() => setIngestOpen(false)}
+        onIngested={handleIngested}
+      />
     </div>
   );
 }
