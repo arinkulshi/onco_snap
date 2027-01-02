@@ -22,6 +22,7 @@ import type {
 } from "@/lib/timeline";
 import { ContextDrawer } from "@/components/ContextDrawer";
 import { IngestNoteModal } from "@/components/IngestNoteModal";
+import { PatientSwitcher } from "@/components/PatientSwitcher";
 import { SnapshotHeader } from "@/components/SnapshotHeader";
 import { TimelineControls } from "@/components/TimelineControls";
 import { VaArchitectureModal } from "@/components/VaArchitectureModal";
@@ -314,34 +315,11 @@ export function OncoSnapWorkspace({
               </div>
             </div>
 
-            <nav
-              aria-label="Patient switcher"
-              className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-1"
-            >
-              {patients.map((patient) => {
-                const active =
-                  patient.snapshot.id === activePatient.snapshot.id;
-                return (
-                  <button
-                    key={patient.snapshot.id}
-                    type="button"
-                    onClick={() => handleSelectPatient(patient)}
-                    className={`rounded-md px-3 py-1 text-left text-xs font-medium transition cursor-pointer ${
-                      active
-                        ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    <span className="font-semibold">
-                      {patient.snapshot.name}
-                    </span>
-                    <span className="ml-1.5 text-[11px] text-slate-500">
-                      {patient.snapshot.shortCancerLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+            <PatientSwitcher
+              patients={patients}
+              activePatient={activePatient}
+              onSelectPatient={handleSelectPatient}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

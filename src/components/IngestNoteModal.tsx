@@ -106,6 +106,54 @@ PLAN: Continue Olaparib 250 mg BID + Leuprolide q3mo; routine CBC/CMP in 4 weeks
   ],
 };
 
+function buildFallbackSamples(chart: PatientChart): SampleNote[] {
+  const primary =
+    chart.labSeries.find((s) => s.isPrimaryMarker) ?? chart.labSeries[0];
+  const lastVal = primary?.points[primary.points.length - 1]?.value ?? 10;
+  const raisedVal = Number((lastVal * 1.35 + 1).toFixed(1));
+  const improvedVal = Number(Math.max(0.1, lastVal * 0.72).toFixed(1));
+
+  return [
+    {
+      id: `${chart.snapshot.id}-sample-cc`,
+      chipLabel: "Sample: Outside Restaging Scan",
+      origin: "COMMUNITY_CARE",
+      date: "2026-11-28",
+      title: `OUTSIDE RECORD: RESTAGING CT (${chart.snapshot.shortCancerLabel})`,
+      facility: "Regional Diagnostic Imaging (Community Care)",
+      rawText: `*** VA COMMUNITY CARE — EXTERNAL RADIOLOGY PDF ***
+FACILITY: Regional Diagnostic Imaging
+DATE: 11/28/2026
+PATIENT: ${chart.snapshot.name.toUpperCase()} | SYNTHETIC
+
+IMPRESSION:
+Restaging CT demonstrates mixed response with one mildly enlarging target lesion (new progression concern). Recommend VA Oncology review of ${chart.snapshot.currentLine}.
+
+CONCURRENT LABS (11/28/2026):
+- ${primary?.metric ?? "Marker"}: ${raisedVal} ${primary?.unit ?? ""} (H)`,
+    },
+    {
+      id: `${chart.snapshot.id}-sample-va`,
+      chipLabel: "Sample: VA Clinic Follow-Up",
+      origin: "VA_CPRS",
+      date: "2026-12-08",
+      title: `VA ONCOLOGY FOLLOW-UP — ${chart.snapshot.shortCancerLabel}`,
+      facility: chart.snapshot.vaSite,
+      rawText: `TITLE: HEMATOLOGY/ONCOLOGY CLINIC NOTE
+DATE: 12/08/2026
+PATIENT: ${chart.snapshot.name.toUpperCase()} | SYNTHETIC
+
+INTERVAL HISTORY:
+Veteran tolerating ${chart.snapshot.currentLine} with mild Grade 1 fatigue; no hospitalizations or acute dyspnea.
+
+LABS (12/08/2026):
+- ${primary?.metric ?? "Marker"}: ${improvedVal} ${primary?.unit ?? ""} (trending down)
+
+PLAN: Continue current systemic regimen; routine restaging in 12 weeks.`,
+    },
+  ];
+}
+
 type IngestNoteModalProps = {
   open: boolean;
   chart: PatientChart;
@@ -129,7 +177,8 @@ export function IngestNoteModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const samples = SAMPLE_NOTES_BY_PATIENT[chart.snapshot.id] ?? [];
+  const samples =
+    SAMPLE_NOTES_BY_PATIENT[chart.snapshot.id] ?? buildFallbackSamples(chart);
 
   useEffect(() => {
     if (!open) return;

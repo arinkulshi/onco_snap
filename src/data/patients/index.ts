@@ -1,10 +1,38 @@
 import type { EvidenceRef, PatientChart } from "@/types/oncology";
+import {
+  charlesBennettChart,
+  walterNguyenChart,
+} from "@/data/patients/heme-malignancies";
 import { jamesMillerChart } from "@/data/patients/james-miller";
 import { robertVanceChart } from "@/data/patients/robert-vance";
+import {
+  davidKowalskiChart,
+  patriciaMoralesChart,
+  raymondCarterChart,
+} from "@/data/patients/solid-tumors-a";
+import {
+  evelynBrooksChart,
+  marcusBellChart,
+  thomasWashingtonChart,
+} from "@/data/patients/solid-tumors-b";
+import {
+  gregoryAlvarezChart,
+  kennethOConnorChart,
+} from "@/data/patients/solid-tumors-c";
 
 export const SYNTHETIC_PATIENTS: PatientChart[] = [
   robertVanceChart,
   jamesMillerChart,
+  patriciaMoralesChart,
+  davidKowalskiChart,
+  raymondCarterChart,
+  thomasWashingtonChart,
+  evelynBrooksChart,
+  marcusBellChart,
+  gregoryAlvarezChart,
+  kennethOConnorChart,
+  charlesBennettChart,
+  walterNguyenChart,
 ];
 
 export function getPatientById(id: string): PatientChart | undefined {

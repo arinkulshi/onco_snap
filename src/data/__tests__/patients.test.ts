@@ -9,8 +9,8 @@ import {
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 describe("Synthetic VA Oncology Patient Charts", () => {
-  it("exposes unique patients retrievable by getPatientById", () => {
-    expect(SYNTHETIC_PATIENTS.length).toBeGreaterThanOrEqual(2);
+  it("exposes 12 unique patients retrievable by getPatientById", () => {
+    expect(SYNTHETIC_PATIENTS.length).toBe(12);
     const ids = SYNTHETIC_PATIENTS.map((p) => p.snapshot.id);
     expect(new Set(ids).size).toBe(ids.length);
 

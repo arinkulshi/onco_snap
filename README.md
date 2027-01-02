@@ -19,9 +19,19 @@ OncoSnap turns fragmented VA CPRS progress notes and outside Community Care reco
 - **Live `+ Ingest Note` Modal:** Paste a messy CPRS note or outside Community Care PDF excerpt (2 sample notes per patient included) to extract and plot new events live onto the timeline.
 - **VA On-Prem Architecture Modal:** Explains the 1-line swap from the synthetic demo LLM endpoint to VA-hosted infrastructure (`VA GPT / Azure Gov / local vLLM`) so zero veteran PHI leaves the VA network.
 
-Two synthetic VA patients are included:
-1. **Robert Vance (68M)** — Stage IV NSCLC (`PD-L1 60%`, `KRAS G12C+`, outside spine SBRT, Gr3 pneumonitis & Pembro stop, Community Care PET progression, 2L Docetaxel).
-2. **James Miller (72M)** — mCRPC (`BRCA2+`, outside pelvic EBRT 68 Gy, ADT + Abiraterone → PSA nadir 0.8, LVEF 48%/PAF, CKD 3a, Community Care PSMA PET progression, 2L Olaparib with Gr3 anemia dose mod).
+Includes a **12-patient synthetic VA oncology & hematology clinic panel** (searchable switcher with `<` / `>` stepping):
+1. **Robert Vance (68M)** — Stage IV NSCLC (`PD-L1 60%`, `KRAS G12C+`, Gr3 pneumonitis, 2L Docetaxel)
+2. **James Miller (72M)** — mCRPC (`BRCA2+`, pelvic EBRT, 2L Olaparib)
+3. **Patricia Morales (61F)** — HER2+ mBC (cerebellar SRS, Gr1 ILD watch, 2L T-DXd)
+4. **David Kowalski (66M)** — mCRC `RAS WT` (outside colectomy/wedge, 2L FOLFIRI + Panitumumab)
+5. **Raymond Carter (64M)** — HCC Child-Pugh A (outside Y-90, varices, 2L Lenvatinib)
+6. **Thomas Washington (70M)** — Stage IV ccRCC (solitary kidney, Gr3 IO hepatitis, 2L Cabozantinib)
+7. **Evelyn Brooks (58F)** — mTNBC `HER2-low` (outside chest wall RT, 2L Sacituzumab)
+8. **Marcus Bell (63M)** — Recurrent HPV+ H&N SCC (outside IMRT/PEG, IO hypothyroidism, 1L Pembro)
+9. **Gregory Alvarez (67M)** — mUC `FGFR3+` (outside cystectomy/conduit, 1L EV + Pembro)
+10. **Kenneth O'Connor (65M)** — Stage IV PDAC (outside biliary stent, mFOLFIRINOX → Gem/nab-Pac)
+11. **Charles Bennett (69M)** — Multiple Myeloma IgG κ (`t(11;14)+`, outside ASCT, 2L K-Dd)
+12. **Walter Nguyen (74M)** — CLL `del(17p)+` (outside LN biopsy, TLS ramp-up, 2L Ven + Obin)
 
 ---
 
