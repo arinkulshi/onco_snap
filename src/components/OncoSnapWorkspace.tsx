@@ -12,7 +12,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import type { PatientChart } from "@/types/oncology";
+import type { PatientChart, SourceDocument } from "@/types/oncology";
 import type { IngestedExtraction } from "@/lib/llm";
 import type { LlmRuntimeStatus } from "@/lib/llm-config";
 import type {
@@ -20,6 +20,7 @@ import type {
   OriginFilter,
   ZoomPreset,
 } from "@/lib/timeline";
+import { ClinicalSummaryPanel } from "@/components/ClinicalSummaryPanel";
 import { ContextDrawer } from "@/components/ContextDrawer";
 import { IngestNoteModal } from "@/components/IngestNoteModal";
 import { PatientSwitcher } from "@/components/PatientSwitcher";
@@ -210,6 +211,20 @@ export function OncoSnapWorkspace({
 
   const handleClearHighlights = () => {
     setHighlightedEventIds(new Set());
+  };
+
+  const handleOpenDocument = (doc: SourceDocument) => {
+    setSelectedEvidence({
+      key: `doc:${doc.id}`,
+      title: doc.title,
+      subtitle: `${doc.date} · ${doc.facility}`,
+      evidence: {
+        docId: doc.id,
+        quote: "",
+        label: doc.title,
+      },
+    });
+    setDrawerTab("proof");
   };
 
   const handleIngested = (extraction: IngestedExtraction) => {
@@ -426,18 +441,28 @@ export function OncoSnapWorkspace({
           counts={counts}
         />
 
-        {/* Zone C + Zone D */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
-          <VisualTimeline
-            chart={activePatient}
-            zoom={zoom}
-            originFilter={originFilter}
-            selectedLabId={selectedLabId}
-            selectedEvidenceKey={selectedEvidence?.key}
-            highlightedEventIds={highlightedEventIds}
-            onClearHighlights={handleClearHighlights}
-            onSelectEvidence={handleSelectEvidence}
-          />
+        {/* Zone C + Summary + Zone D */}
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="min-w-0 space-y-3">
+            <VisualTimeline
+              chart={activePatient}
+              zoom={zoom}
+              originFilter={originFilter}
+              selectedLabId={selectedLabId}
+              selectedEvidenceKey={selectedEvidence?.key}
+              highlightedEventIds={highlightedEventIds}
+              onClearHighlights={handleClearHighlights}
+              onSelectEvidence={handleSelectEvidence}
+            />
+
+            <ClinicalSummaryPanel
+              chart={activePatient}
+              selectedEvidenceKey={selectedEvidence?.key}
+              onSelectEvidence={handleSelectEvidence}
+              onSelectLab={setSelectedLabId}
+              onOpenDocument={handleOpenDocument}
+            />
+          </div>
 
           <ContextDrawer
             chart={activePatient}

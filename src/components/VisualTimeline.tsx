@@ -187,16 +187,34 @@ export function VisualTimeline({
 
   const refYPct = refValue !== undefined ? valueToYPct(refValue) : null;
 
-  // Swimlane 3 & 4: collision-avoided event pills
-  const diseaseRows = assignCollisionRows(filtered.diseaseEvents, window, 15);
+  // Swimlane 3 & 4: wider collision spacing so pills never overlap
+  const diseaseRows = assignCollisionRows(filtered.diseaseEvents, window, 23);
   const diseaseRowCount =
     diseaseRows.length > 0 ? Math.max(...diseaseRows.map((r) => r.row)) + 1 : 1;
 
-  const clinicalRows = assignCollisionRows(filtered.clinicalEvents, window, 16);
+  const clinicalRows = assignCollisionRows(filtered.clinicalEvents, window, 20);
   const clinicalRowCount =
     clinicalRows.length > 0
       ? Math.max(...clinicalRows.map((r) => r.row)) + 1
       : 1;
+
+  // Smart alternating above/below placement for close lab values
+  const labLabelPlacement = (() => {
+    const belowFlags: boolean[] = [];
+    for (let i = 0; i < labPointsInWindow.length; i++) {
+      const curr = labPointsInWindow[i];
+      const yPct = valueToYPct(curr.pt.value);
+      let below = yPct < 26;
+      if (i > 0) {
+        const prev = labPointsInWindow[i - 1];
+        if (Math.abs(curr.pct - prev.pct) < 8 && belowFlags[i - 1] === below) {
+          below = !below;
+        }
+      }
+      belowFlags.push(below);
+    }
+    return belowFlags;
+  })();
 
   return (
     <section
@@ -251,10 +269,15 @@ export function VisualTimeline({
                   No treatments match the current zoom/source filter.
                 </div>
               ) : (
-                <div className="relative space-y-2">
+                <div className="relative space-y-3 pb-1.5">
                   {visibleTreatments.map(({ tx, geom }) => {
                     const key = `tx:${tx.id}`;
                     const selected = selectedEvidenceKey === key;
+                    const highlighted = Boolean(highlightedEventIds?.has(tx.id));
+                    const isShortBar = geom.widthPct < 14;
+                    const markerWidth = Math.max(geom.widthPct, 1.6);
+                    const placeLabelLeft = geom.leftPct > 72;
+
                     return (
                       <div key={tx.id} className="relative h-8 w-full">
                         <button
@@ -271,7 +294,7 @@ export function VisualTimeline({
                           }
                           style={{
                             left: `${geom.leftPct}%`,
-                            width: `${geom.widthPct}%`,
+                            width: `${isShortBar ? markerWidth : geom.widthPct}%`,
                           }}
                           title={`${tx.regimenName}${
                             tx.cyclesOrFractions ? ` (${tx.cyclesOrFractions})` : ""
@@ -279,28 +302,69 @@ export function VisualTimeline({
                           className={`absolute inset-y-0 flex items-center gap-1.5 overflow-hidden rounded-md px-2 text-left text-[11px] font-semibold transition cursor-pointer ${treatmentBarStyle(
                             tx,
                             selected,
-                            Boolean(highlightedEventIds?.has(tx.id)),
+                            highlighted,
                           )} ${geom.clippedLeft ? "rounded-l-none border-l-0" : ""} ${
                             geom.clippedRight ? "rounded-r-none" : ""
                           }`}
                         >
-                          <span className="truncate">{tx.shortLabel}</span>
-                          {tx.origin === "COMMUNITY_CARE" && (
-                            <span className="shrink-0 rounded bg-white/90 px-1 py-px text-[9px] font-bold uppercase tracking-tight text-violet-800">
-                              CC
-                            </span>
-                          )}
-                          {tx.cyclesOrFractions && geom.widthPct >= 14 && (
-                            <span className="shrink-0 text-[10px] font-normal opacity-85">
-                              ({tx.cyclesOrFractions})
-                            </span>
-                          )}
-                          {tx.endDate === null && (
-                            <span className="ml-auto shrink-0 text-[11px]">→</span>
+                          {!isShortBar && (
+                            <>
+                              <span className="truncate">{tx.shortLabel}</span>
+                              {tx.origin === "COMMUNITY_CARE" && (
+                                <span className="shrink-0 rounded bg-white/90 px-1 py-px text-[9px] font-bold uppercase tracking-tight text-violet-800">
+                                  CC
+                                </span>
+                              )}
+                              {tx.cyclesOrFractions && geom.widthPct >= 20 && (
+                                <span className="shrink-0 text-[10px] font-normal opacity-85">
+                                  ({tx.cyclesOrFractions})
+                                </span>
+                              )}
+                              {tx.endDate === null && (
+                                <span className="ml-auto shrink-0 text-[11px]">
+                                  →
+                                </span>
+                              )}
+                            </>
                           )}
                         </button>
 
-                        {/* Dose-modification diamond markers positioned accurately on the axis */}
+                        {/* External readable label for single-day surgeries / short radiation bars */}
+                        {isShortBar && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectEvidence({
+                                key,
+                                title: tx.regimenName,
+                                subtitle: `${formatShortDate(tx.startDate)} – ${
+                                  tx.endDate ? formatShortDate(tx.endDate) : "Ongoing"
+                                }`,
+                                evidence: tx.evidence,
+                              })
+                            }
+                            style={
+                              placeLabelLeft
+                                ? { right: `${100 - geom.leftPct + 0.8}%` }
+                                : { left: `${geom.leftPct + markerWidth + 0.8}%` }
+                            }
+                            title={`${tx.regimenName} · Click for proof`}
+                            className={`absolute top-1/2 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition cursor-pointer hover:brightness-95 ${
+                              tx.origin === "COMMUNITY_CARE"
+                                ? "border-violet-200 bg-violet-50 text-violet-900"
+                                : "border-slate-200 bg-slate-50 text-slate-800"
+                            } ${selected ? "ring-2 ring-sky-500" : highlighted ? "ring-2 ring-amber-400" : ""}`}
+                          >
+                            <span>{tx.shortLabel}</span>
+                            {tx.origin === "COMMUNITY_CARE" && (
+                              <span className="rounded bg-violet-600 px-1 py-px text-[9px] font-bold uppercase text-white">
+                                CC
+                              </span>
+                            )}
+                          </button>
+                        )}
+
+                        {/* Dose-modification diamond anchored cleanly on the bottom edge */}
                         {tx.doseModifications.map((mod) => {
                           const modPct = dateToPercent(mod.date, window);
                           if (modPct < 0 || modPct > 100) return null;
@@ -322,7 +386,7 @@ export function VisualTimeline({
                               style={{ left: `${modPct}%` }}
                               title={`Dose Mod (${formatShortDate(mod.date)}): ${mod.change} — ${mod.reason}`}
                               aria-label={`Dose modification: ${mod.change}`}
-                              className={`absolute top-1/2 z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-white bg-amber-500 shadow-sm transition cursor-pointer hover:scale-125 ${
+                              className={`absolute -bottom-1.5 z-10 h-3 w-3 -translate-x-1/2 rotate-45 border-2 border-white bg-amber-500 shadow-sm transition cursor-pointer hover:scale-125 ${
                                 modSelected ? "ring-2 ring-sky-500 scale-125" : ""
                               }`}
                             />
@@ -393,7 +457,7 @@ export function VisualTimeline({
                   )}
 
                   {/* Interactive points */}
-                  {labPointsInWindow.map(({ pt, pct }) => {
+                  {labPointsInWindow.map(({ pt, pct }, idx) => {
                     const yPct = valueToYPct(pt.value);
                     const key = `lab:${pt.id}`;
                     const selected = selectedEvidenceKey === key;
@@ -403,7 +467,7 @@ export function VisualTimeline({
                         : pt.flag === "H" || pt.flag === "L"
                           ? "bg-amber-500 border-white"
                           : "bg-emerald-500 border-white";
-                    const labelBelow = yPct < 24;
+                    const labelBelow = labLabelPlacement[idx] ?? yPct < 26;
 
                     return (
                       <div
